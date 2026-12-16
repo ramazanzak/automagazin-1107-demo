@@ -33,9 +33,10 @@ function sync(){
  }
  $('#next').textContent=chosen.size?'К подбору ('+chosen.size+')':'Запросить другую деталь'
  $('#basket').textContent='К подбору ('+chosen.size+') →'
- $('#basket').hidden=!chosen.size||inView
+ $('#basket').hidden=inView||(!chosen.size&&!pastShow)
+ if(!chosen.size)$('#basket').textContent='Подобрать по VIN'
 }
-let inView=false
+let inView=false,pastShow=false
 new IntersectionObserver(([e])=>{inView=e.isIntersecting;sync()}).observe(form)
 function toggle(n){
  if(chosen.has(n))chosen.delete(n);else chosen.add(n)
@@ -59,9 +60,6 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(b?.dataset.i)openList(+b.dataset.i)
  if(b?.dataset.part)toggle(b.dataset.part)
- const show=b===$('#menu')&&!$('#nav').classList.contains('open')
- $('#nav').classList.toggle('open',show)
- $('#menu').setAttribute('aria-expanded',show)
 })
 $('#all').onclick=()=>openList()
 $('#close').onclick=$('#next').onclick=()=>modal.close()
@@ -76,3 +74,21 @@ form.onsubmit=e=>{
  location.href='https://wa.me/79899289295?text='+encodeURIComponent(message)
 }
 sync()
+const blocks=[...document.querySelectorAll('.block')]
+blocks.forEach((el,i)=>el.dataset.num='0'+(i+1))
+const links=[...document.querySelectorAll('nav a')]
+const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+const hero=$('.hero'),show=$('#show'),header=$('header')
+function paint(){
+ const rect=show.getBoundingClientRect()
+ const clamp=n=>Math.min(1,Math.max(0,n))
+ hero.style.setProperty('--hp',reduce.matches?0:clamp(scrollY/innerHeight))
+ show.style.setProperty('--rp',reduce.matches?1:clamp((innerHeight-rect.top)/rect.height))
+ header.classList.toggle('dark',scrollY>30)
+ const active=links.filter(a=>$(a.hash).getBoundingClientRect().top<innerHeight*.48).pop()
+ links.forEach(a=>a.classList.toggle('active',active===a))
+ if(pastShow!==(rect.bottom<innerHeight)){pastShow=!pastShow;sync()}
+}
+addEventListener('scroll',paint,{passive:true})
+addEventListener('resize',paint)
+paint()
